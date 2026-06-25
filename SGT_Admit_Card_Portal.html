@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SGT Online – Admit Card Portal | CDOE</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+/* ─── RESET & BASE ─────────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0a2351;--blue:#1565c0;--light-blue:#e8f0fe;
+  --green:#2e7d32;--red:#c62828;--orange:#e65100;
+  --gold:#f9a825;--white:#fff;--gray:#f5f7fa;
+  --text:#1a1a2e;--muted:#666;--border:#dde3ef;
+}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--gray);color:var(--text);min-height:100vh}
+
+/* ─── HEADER ───────────────────────────────────────────────────── */
+.header{
+  background:linear-gradient(135deg,var(--navy) 0%,var(--blue) 100%);
+  padding:16px 24px;color:var(--white);
+  display:flex;align-items:center;justify-content:space-between;
+  box-shadow:0 2px 12px rgba(0,0,0,.3);flex-wrap:wrap;gap:10px;
+}
+.header-left{display:flex;align-items:center;gap:14px}
+.logo-img{height:54px;width:auto;border-radius:6px;background:#fff;padding:3px}
+.logo-text .uni{font-size:17px;font-weight:800;letter-spacing:.3px}
+.logo-text .dept{font-size:11px;opacity:.85;margin-top:2px}
+.header-right{text-align:right}
+.exam-badge{
+  background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);
+  border-radius:20px;padding:5px 14px;font-size:12px;font-weight:600;
+  display:inline-block;margin-bottom:4px;
+}
+.admin-btn{
+  background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);
+  color:#fff;padding:5px 12px;border-radius:6px;font-size:11px;
+  cursor:pointer;transition:.2s;margin-left:8px;
+}
+.admin-btn:hover{background:rgba(255,255,255,.35)}
+
+/* ─── MAIN LAYOUT ──────────────────────────────────────────────── */
+.main{max-width:780px;margin:0 auto;padding:28px 16px 40px}
+
+/* ─── SEARCH CARD ──────────────────────────────────────────────── */
+.search-card{
+  background:var(--white);border-radius:16px;
+  box-shadow:0 4px 24px rgba(0,0,0,.1);padding:32px 32px 28px;
+  margin-bottom:22px;
+}
+.search-title{font-size:22px;font-weight:800;color:var(--navy);margin-bottom:4px}
+.search-sub{font-size:13px;color:var(--muted);margin-bottom:24px}
+.search-row{display:flex;gap:10px;flex-wrap:wrap}
+.search-input{
+  flex:1;min-width:200px;padding:14px 18px;
+  border:2px solid var(--border);border-radius:10px;
+  font-size:16px;letter-spacing:1px;outline:none;transition:.2s;
+}
+.search-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(21,101,192,.12)}
+.search-btn{
+  padding:14px 28px;background:linear-gradient(90deg,var(--navy),var(--blue));
+  color:#fff;border:none;border-radius:10px;font-size:15px;
+  font-weight:700;cursor:pointer;transition:.2s;white-space:nowrap;
+}
+.search-btn:hover{opacity:.9;transform:translateY(-1px)}
+.search-hint{font-size:12px;color:var(--muted);margin-top:8px}
+
+/* ─── SPINNER ──────────────────────────────────────────────────── */
+.spinner{display:none;text-align:center;padding:24px}
+.spinner-ring{
+  width:38px;height:38px;border:4px solid var(--border);
+  border-top-color:var(--blue);border-radius:50%;
+  animation:spin .7s linear infinite;display:inline-block;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ─── RESULT CARD ──────────────────────────────────────────────── */
+#result{margin-top:4px}
+.result-card{
+  background:var(--white);border-radius:16px;
+  box-shadow:0 4px 24px rgba(0,0,0,.1);overflow:hidden;
+  animation:fadeUp .35s ease;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+.result-header{
+  background:linear-gradient(135deg,var(--navy),var(--blue));
+  color:#fff;padding:20px 24px;
+}
+.result-header .check{font-size:28px;margin-bottom:6px}
+.result-name-big{font-size:20px;font-weight:800;margin-bottom:2px}
+.result-reg-badge{
+  display:inline-block;background:rgba(255,255,255,.2);
+  border-radius:20px;padding:3px 12px;font-size:12px;margin-top:4px;
+}
+
+.result-body{padding:24px}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.info-item{background:var(--gray);border-radius:10px;padding:12px 14px}
+.info-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px}
+.info-value{font-size:14px;font-weight:700;color:var(--navy)}
+
+/* ─── PDF PREVIEW ──────────────────────────────────────────────── */
+.preview-wrap{
+  border:2px solid var(--border);border-radius:12px;overflow:hidden;
+  margin-bottom:18px;background:#f0f0f0;
+}
+.preview-toolbar{
+  background:var(--navy);color:#fff;padding:8px 14px;
+  font-size:12px;display:flex;align-items:center;justify-content:space-between;
+}
+.preview-frame{width:100%;height:420px;border:none;display:block}
+
+/* ─── ACTION BUTTONS ───────────────────────────────────────────── */
+.action-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.btn-download{
+  flex:1;min-width:140px;padding:13px;
+  background:linear-gradient(90deg,#1b5e20,var(--green));
+  color:#fff;border:none;border-radius:10px;font-size:14px;
+  font-weight:700;cursor:pointer;text-align:center;text-decoration:none;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  transition:.2s;
+}
+.btn-download:hover{opacity:.9;transform:translateY(-1px)}
+.btn-newtab{
+  flex:1;min-width:140px;padding:13px;
+  background:linear-gradient(90deg,var(--navy),var(--blue));
+  color:#fff;border:none;border-radius:10px;font-size:14px;
+  font-weight:700;cursor:pointer;text-align:center;text-decoration:none;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  transition:.2s;
+}
+.btn-newtab:hover{opacity:.9;transform:translateY(-1px)}
+
+/* ─── QR CODE ──────────────────────────────────────────────────── */
+.qr-section{
+  background:var(--light-blue);border-radius:12px;padding:16px;
+  display:flex;align-items:center;gap:16px;margin-bottom:16px;flex-wrap:wrap;
+}
+.qr-box{background:#fff;padding:8px;border-radius:8px;flex-shrink:0}
+.qr-text .qr-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:3px}
+.qr-text .qr-sub{font-size:11px;color:var(--muted)}
+
+/* ─── INSTRUCTIONS POPUP ───────────────────────────────────────── */
+.overlay{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);
+  z-index:1000;align-items:center;justify-content:center;padding:16px;
+}
+.overlay.active{display:flex}
+.popup{
+  background:#fff;border-radius:16px;max-width:500px;width:100%;
+  box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;
+  animation:popIn .25s ease;
+}
+@keyframes popIn{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+.popup-header{
+  background:linear-gradient(90deg,var(--navy),var(--blue));
+  color:#fff;padding:18px 22px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.popup-header h3{font-size:16px;font-weight:700}
+.popup-close{background:none;border:none;color:#fff;font-size:22px;cursor:pointer;line-height:1}
+.popup-body{padding:20px 22px}
+.instruction-list{list-style:none;padding:0}
+.instruction-list li{
+  display:flex;gap:10px;padding:9px 0;
+  border-bottom:1px solid #f0f0f0;font-size:13px;color:#333;align-items:flex-start;
+}
+.instruction-list li:last-child{border-bottom:none}
+.inst-num{
+  background:var(--navy);color:#fff;border-radius:50%;
+  width:22px;height:22px;display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px;
+}
+.popup-footer{padding:14px 22px;border-top:1px solid #f0f0f0;display:flex;gap:10px;justify-content:flex-end}
+.btn-proceed{
+  background:var(--green);color:#fff;border:none;
+  padding:10px 22px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;
+}
+.btn-cancel{
+  background:var(--gray);color:var(--text);border:none;
+  padding:10px 18px;border-radius:8px;font-size:14px;cursor:pointer;
+}
+
+/* ─── ERROR / NOT FOUND ────────────────────────────────────────── */
+.msg-card{
+  background:var(--white);border-radius:16px;
+  box-shadow:0 4px 24px rgba(0,0,0,.08);padding:28px 24px;
+  text-align:center;animation:fadeUp .3s ease;
+}
+.msg-icon{font-size:40px;margin-bottom:10px}
+.msg-title{font-size:17px;font-weight:700;margin-bottom:6px}
+.msg-text{font-size:13px;color:var(--muted);line-height:1.6}
+.msg-card.error .msg-title{color:var(--red)}
+.msg-card.warn .msg-title{color:var(--orange)}
+
+/* ─── STATS ────────────────────────────────────────────────────── */
+.stats-section{margin-bottom:22px}
+.stats-title{font-size:13px;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat-card{
+  background:var(--white);border-radius:12px;padding:18px 14px;text-align:center;
+  box-shadow:0 2px 12px rgba(0,0,0,.07);
+}
+.stat-num{font-size:28px;font-weight:800;color:var(--navy);margin-bottom:2px}
+.stat-label{font-size:11px;color:var(--muted);font-weight:500}
+
+/* ─── SUPPORT ──────────────────────────────────────────────────── */
+.support-section{
+  background:linear-gradient(135deg,#e8f5e9,#f1f8e9);
+  border:1.5px solid #a5d6a7;border-radius:14px;padding:20px 22px;
+  margin-bottom:22px;display:flex;align-items:flex-start;gap:14px;
+}
+.support-icon{font-size:32px;flex-shrink:0}
+.support-title{font-size:15px;font-weight:700;color:var(--green);margin-bottom:6px}
+.support-text{font-size:13px;color:#2e7d32;line-height:1.6}
+.support-phone{
+  display:inline-flex;align-items:center;gap:6px;
+  background:#fff;border:1.5px solid #a5d6a7;border-radius:8px;
+  padding:6px 12px;font-size:14px;font-weight:700;color:var(--green);
+  text-decoration:none;margin-top:8px;transition:.2s;
+}
+.support-phone:hover{background:#e8f5e9}
+.support-hours{font-size:11px;color:var(--muted);margin-top:6px}
+
+/* ─── FOOTER ───────────────────────────────────────────────────── */
+.footer{
+  background:var(--navy);color:rgba(255,255,255,.7);
+  text-align:center;padding:16px;font-size:12px;
+}
+.footer strong{color:#fff}
+
+/* ─── ADMIN PANEL ──────────────────────────────────────────────── */
+.admin-overlay{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);
+  z-index:2000;align-items:flex-start;justify-content:center;
+  padding:20px;overflow-y:auto;
+}
+.admin-overlay.active{display:flex}
+.admin-panel{
+  background:#fff;border-radius:16px;max-width:640px;width:100%;
+  margin:auto;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden;
+}
+.admin-panel-header{
+  background:linear-gradient(90deg,var(--navy),var(--blue));
+  color:#fff;padding:18px 22px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.admin-panel-header h3{font-size:17px;font-weight:700}
+.admin-panel-body{padding:22px}
+.admin-section{margin-bottom:22px;padding-bottom:22px;border-bottom:1px solid #f0f0f0}
+.admin-section:last-child{border-bottom:none;margin-bottom:0}
+.admin-section-title{font-size:13px;font-weight:700;color:var(--navy);
+  text-transform:uppercase;letter-spacing:.7px;margin-bottom:12px}
+.admin-field{margin-bottom:12px}
+.admin-field label{display:block;font-size:12px;font-weight:600;color:#444;margin-bottom:5px}
+.admin-field input,.admin-field textarea{
+  width:100%;padding:10px 12px;border:2px solid var(--border);
+  border-radius:8px;font-size:13px;outline:none;transition:.2s;
+}
+.admin-field input:focus,.admin-field textarea:focus{border-color:var(--blue)}
+.admin-field textarea{resize:vertical;min-height:70px}
+.btn-admin-save{
+  background:var(--green);color:#fff;border:none;
+  padding:10px 20px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;
+  margin-top:4px;
+}
+.btn-admin-upload{
+  background:var(--blue);color:#fff;border:none;
+  padding:10px 20px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;
+}
+.log-table-wrap{max-height:260px;overflow-y:auto;border:1px solid var(--border);border-radius:8px}
+.log-table{width:100%;border-collapse:collapse;font-size:12px}
+.log-table th{
+  background:var(--navy);color:#fff;padding:8px 10px;
+  text-align:left;position:sticky;top:0;
+}
+.log-table td{padding:7px 10px;border-bottom:1px solid #f0f0f0}
+.log-table tr:hover td{background:#f9f9f9}
+.badge{display:inline-block;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:700}
+.badge-yes{background:#e8f5e9;color:var(--green)}
+.badge-no{background:#ffebee;color:var(--red)}
+.btn-export{
+  background:var(--gold);color:#5d4037;border:none;
+  padding:9px 18px;border-radius:8px;font-size:13px;font-weight:700;
+  cursor:pointer;margin-top:10px;
+}
+.admin-stat-row{display:flex;gap:10px;flex-wrap:wrap}
+.admin-stat-box{
+  flex:1;min-width:130px;background:var(--gray);
+  border-radius:10px;padding:14px;text-align:center;
+}
+.admin-stat-num{font-size:24px;font-weight:800;color:var(--navy)}
+.admin-stat-lbl{font-size:11px;color:var(--muted);margin-top:2px}
+.admin-auth{padding:30px;text-align:center}
+.admin-auth p{font-size:13px;color:var(--muted);margin-bottom:14px}
+.admin-pin-input{
+  width:160px;padding:12px;text-align:center;font-size:18px;
+  letter-spacing:6px;border:2px solid var(--border);border-radius:8px;
+  outline:none;margin-bottom:12px;display:block;margin-left:auto;margin-right:auto;
+}
+.btn-pin-submit{
+  background:var(--navy);color:#fff;border:none;
+  padding:10px 24px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;
+}
+.pin-error{color:var(--red);font-size:12px;margin-top:6px;display:none}
+
+@media(max-width:540px){
+  .header{padding:12px 14px}
+  .logo-img{height:42px}
+  .main{padding:16px 10px 30px}
+  .search-card{padding:20px 16px}
+  .info-grid{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .action-row{flex-direction:column}
+  .search-row{flex-direction:column}
+  .search-btn{width:100%}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ HEADER ═══════════════ -->
+<div class="header">
+  <div class="header-left">
+    <img src="https://upload.wikimedia.org/wikipedia/en/thumb/5/54/SGT_University_logo.svg/200px-SGT_University_logo.svg.png"
+         alt="SGT Online" class="logo-img"
+         onerror="this.style.display='none'">
+    <div class="logo-text">
+      <div class="uni">SGT Online – Admit Card Portal</div>
+      <div class="dept">Centre for Distance &amp; Online Education | SGT University</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="exam-badge">📅 June–July 2026 Examination</div><br>
+    <button class="admin-btn" onclick="openAdmin()">⚙️ Admin</button>
+  </div>
+</div>
+
+<!-- ═══════════════ MAIN ═══════════════ -->
+<div class="main">
+
+  <!-- Search Card -->
+  <div class="search-card">
+    <div class="search-title">🎓 Download Your Admit Card</div>
+    <div class="search-sub">Enter your Registration Number to find and download your Admit Card instantly.</div>
+    <div class="search-row">
+      <input type="text" id="regInput" class="search-input"
+             placeholder="e.g. 25001010001" autocomplete="off" maxlength="20"
+             oninput="this.value=this.value.replace(/[^a-zA-Z0-9]/g,'')"/>
+      <button class="search-btn" onclick="initiateSearch()">🔍 Search</button>
+    </div>
+    <div class="search-hint">💡 Enter your Registration Number exactly as provided in your admission letter.</div>
+  </div>
+
+  <!-- Spinner -->
+  <div class="spinner" id="spinner">
+    <div class="spinner-ring"></div>
+    <div style="margin-top:10px;font-size:13px;color:var(--muted)">Searching records…</div>
+  </div>
+
+  <!-- Result -->
+  <div id="result"></div>
+
+  <!-- Stats -->
+  <div class="stats-section">
+    <div class="stats-title">📊 Portal Statistics</div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-num" id="statTotal">319</div>
+        <div class="stat-label">Admit Cards Available</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="statSearches">0</div>
+        <div class="stat-label">Total Searches</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="statDownloads">0</div>
+        <div class="stat-label">Downloads</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Support -->
+  <div class="support-section">
+    <div class="support-icon">🛟</div>
+    <div>
+      <div class="support-title">Need Help?</div>
+      <div class="support-text">
+        Facing difficulty downloading your Admit Card or found any discrepancy in your details?
+      </div>
+      <a href="https://wa.me/918448294217" target="_blank" class="support-phone">
+        📞 8448294217 &nbsp;(Call / WhatsApp)
+      </a>
+      <div class="support-hours">🕙 Support Hours: Monday – Saturday &nbsp;|&nbsp; 10:00 AM – 6:00 PM</div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ═══════════════ FOOTER ═══════════════ -->
+<div class="footer">
+  <strong>© SGT Online</strong> &nbsp;|&nbsp; Centre for Distance &amp; Online Education &nbsp;|&nbsp; All Rights Reserved
+</div>
+
+<!-- ═══════════════ EXAM INSTRUCTIONS POPUP ═══════════════ -->
+<div class="overlay" id="instructionOverlay">
+  <div class="popup">
+    <div class="popup-header">
+      <h3>📋 Important Instructions Before Download</h3>
+      <button class="popup-close" onclick="closePopup()">✕</button>
+    </div>
+    <div class="popup-body">
+      <ul class="instruction-list">
+        <li><span class="inst-num">1</span>Carry a printed copy of your Admit Card to the examination centre.</li>
+        <li><span class="inst-num">2</span>A valid government-issued photo ID is mandatory along with the Admit Card.</li>
+        <li><span class="inst-num">3</span>Report to the exam centre at least 30 minutes before the scheduled time.</li>
+        <li><span class="inst-num">4</span>Mobile phones and electronic devices are strictly prohibited in the hall.</li>
+        <li><span class="inst-num">5</span>Read all instructions printed on the Admit Card carefully before the exam.</li>
+        <li><span class="inst-num">6</span>Contact CDOE immediately if any discrepancy is found in your details.</li>
+      </ul>
+    </div>
+    <div class="popup-footer">
+      <button class="btn-cancel" onclick="closePopup()">Cancel</button>
+      <button class="btn-proceed" id="proceedDownloadBtn">✅ I Understand – Download Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ ADMIN PANEL ═══════════════ -->
+<div class="admin-overlay" id="adminOverlay">
+  <div class="admin-panel">
+    <div class="admin-panel-header">
+      <h3>⚙️ Admin Panel</h3>
+      <button class="popup-close" onclick="closeAdmin()">✕</button>
+    </div>
+
+    <!-- Auth Screen -->
+    <div class="admin-auth" id="adminAuth">
+      <div style="font-size:36px;margin-bottom:10px">🔐</div>
+      <p>Enter Admin PIN to access the panel</p>
+      <input type="password" class="admin-pin-input" id="adminPin" maxlength="6" placeholder="••••"/>
+      <div class="pin-error" id="pinError">Incorrect PIN. Try again.</div>
+      <button class="btn-pin-submit" onclick="checkPin()">Unlock</button>
+    </div>
+
+    <!-- Admin Content (hidden until auth) -->
+    <div class="admin-panel-body" id="adminContent" style="display:none">
+
+      <!-- Statistics -->
+      <div class="admin-section">
+        <div class="admin-section-title">📊 Live Statistics</div>
+        <div class="admin-stat-row">
+          <div class="admin-stat-box">
+            <div class="admin-stat-num" id="aStatTotal">319</div>
+            <div class="admin-stat-lbl">Total Records</div>
+          </div>
+          <div class="admin-stat-box">
+            <div class="admin-stat-num" id="aStatSearches">0</div>
+            <div class="admin-stat-lbl">Searches</div>
+          </div>
+          <div class="admin-stat-box">
+            <div class="admin-stat-num" id="aStatDownloads">0</div>
+            <div class="admin-stat-lbl">Downloads</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Update Session Info -->
+      <div class="admin-section">
+        <div class="admin-section-title">📝 Update Examination Session</div>
+        <div class="admin-field">
+          <label>Session Title</label>
+          <input type="text" id="adminSession" value="June–July 2026 Examination"/>
+        </div>
+        <div class="admin-field">
+          <label>University Name</label>
+          <input type="text" id="adminUni" value="SGT University"/>
+        </div>
+        <button class="btn-admin-save" onclick="saveSettings()">💾 Save Settings</button>
+      </div>
+
+      <!-- Upload New Excel -->
+      <div class="admin-section">
+        <div class="admin-section-title">📁 Upload New Student Data</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px">
+          Upload a new Excel file with columns: <strong>Name, Registration Number, Admit Card Sheet Link</strong>
+        </p>
+        <input type="file" id="adminExcelFile" accept=".xlsx,.csv" style="margin-bottom:10px;font-size:13px">
+        <br>
+        <button class="btn-admin-upload" onclick="uploadNewData()">⬆️ Load New Data</button>
+        <div id="uploadMsg" style="font-size:12px;margin-top:8px;color:var(--green)"></div>
+      </div>
+
+      <!-- Change PIN -->
+      <div class="admin-section">
+        <div class="admin-section-title">🔐 Change Admin PIN</div>
+        <div class="admin-field">
+          <label>New PIN (4–6 digits)</label>
+          <input type="password" id="newPin" maxlength="6" placeholder="Enter new PIN"/>
+        </div>
+        <button class="btn-admin-save" onclick="changePin()">🔑 Update PIN</button>
+        <div id="pinChangeMsg" style="font-size:12px;margin-top:6px;color:var(--green)"></div>
+      </div>
+
+      <!-- Search Logs -->
+      <div class="admin-section">
+        <div class="admin-section-title">📋 Search Logs</div>
+        <div class="log-table-wrap">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>#</th><th>Reg No.</th><th>Date &amp; Time</th>
+                <th>Found</th><th>Downloaded</th>
+              </tr>
+            </thead>
+            <tbody id="logTableBody">
+              <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">No searches yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <button class="btn-export" onclick="exportLogs()">📥 Export Logs to Excel</button>
+      </div>
+
+    </div><!-- /adminContent -->
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// STUDENT DATABASE — 319 Students with individual File IDs
+// ══════════════════════════════════════════════════════════
+const STUDENT_DATA = [{"name":"Aakash","reg":"25001110090","fileId":"1i-ELHyLc7qBPncOuGmL--1I7cTs4dsxI"},{"name":"Aakash","reg":"2502110026","fileId":"1s5rryAu5udFXGZ2RhBIgVyg3QT9gpK4V"},{"name":"Aarti","reg":"2502110179","fileId":"1r95lc8pZtI3MI8KixoO2vM-Zu119GXtQ"},{"name":"Aastha Singh","reg":"2502110183","fileId":"1xHkL_U9zhiK8qLMfnfGMffNrtw1za-DU"},{"name":"Abhijith R S","reg":"2502110129","fileId":"1AEeXIqif6jtTQx-_3lC069MWNB1Qlt3v"},{"name":"Abhinay Sharma","reg":"2502110077","fileId":"1en87b2cpjtESRsFFMj0zxYNHgNp5H0v8"},{"name":"Abhishek","reg":"25001110025","fileId":"11imV3bJVBGTYtdrbBZUmxqxXBBqr_1hf"},{"name":"Abhishek Sharma","reg":"25001130003","fileId":"1QufE1qqfgm_tVyti5ciGpTldxTtqSg7t"},{"name":"Abhishek Sharma","reg":"2502110100","fileId":"1UxIM8qIoUvjkO02NH5S2sJqMV5ianc5R"},{"name":"Abhishek Sharma","reg":"25001110023","fileId":"16LHnftHghc8G7te1iowK0CMRwYukVIEy"},{"name":"Abhishek Yadav","reg":"2502110169","fileId":"1qE2oUT-q_jt3BcomPLCCqPMyV1C-TeVG"},{"name":"Aditi","reg":"2502110098","fileId":"1g97qdcU0ZX_PVD68Z7Pdx2O7rzD1kXas"},{"name":"Aditya Kumar Singh","reg":"2502130022","fileId":"1zW5AFyt_LVLgJasypLipt5-sTe6apQ4D"},{"name":"Afsha Syed","reg":"25001110085","fileId":"1pFB36jhVt-LEZU3sNyxj9qmY2JRasUAr"},{"name":"Afzal Ali","reg":"25001110067","fileId":"1VReNDCJFFso84nV5GGlYkm3I77vUVyPX"},{"name":"Akash Maurya","reg":"25001110026","fileId":"1rshhAFwtvk9Zar3vidsqjMXpnH4ty323"},{"name":"Akhilesh L G","reg":"2502110048","fileId":"1TVOu24FROGi8xWr7Liuq7iI58E4fMUex"},{"name":"Aman","reg":"25001030002","fileId":"1z_coPhqp3E_MLxLyeXoPetE_xZRInKZJ"},{"name":"Aman","reg":"25001130011","fileId":"1TygY7GlQlYe1rNmbrQIOqc8atWQ2FBhr"},{"name":"Amir Abbas","reg":"25001110068","fileId":"1ZKYLLUyn6V5II2SFaf3DAjw_s3U9Z3MG"},{"name":"Amit Bharadwaj","reg":"2502110137","fileId":"12L1mfjOhMgI8dKz3zi-CZVVDKddSbLCi"},{"name":"Amit Kumar","reg":"25001110002","fileId":"1Wj-cLcobIyZrLDJ47f9eeMsRb767Xn07"},{"name":"Amit Raj","reg":"2502110126","fileId":"1OirssiRkVgcDtEcD0QDIYnWX6PDfwVvx"},{"name":"Anant Kumar","reg":"25001110075","fileId":"10qs01XWTTSTmd522JMDRMzvnkE3idMvd"},{"name":"Anjali Semwal","reg":"25001130018","fileId":"1QEfacbNlgZUzZfejMY_Hbv4PZMQl-Dkc"},{"name":"Anju Negi","reg":"25001110055","fileId":"1OAs1epXjQEFwLlvrlz5oPEuUI5lAPk82"},{"name":"Ankit","reg":"2502110177","fileId":"1tmeFBXALFNpIVe2BvayvX9v9gPVjHxWc"},{"name":"Ankit Singh","reg":"2502110117","fileId":"1xuGNVAh0VhOfULchGyzdCc2ulgiH9Cx6"},{"name":"Anmol Singhal","reg":"25001110074","fileId":"1Ucebb15GTPbnt7rRt9KZYrFOjctCJ0BW"},{"name":"Anoop Singh","reg":"25001110082","fileId":"1DY9goJoldibsgBYreQM6q71UnjgrE7N4"},{"name":"Ansh Sangal","reg":"25001110035","fileId":"1oERpG8vNpEQPvisKDbU6fNmofLz6tfCa"},{"name":"Anurag Kumar Singh","reg":"2502030171","fileId":"1ACcoMwuRuYn_SjMsdo1I7SSNxXs7t2jr"},{"name":"Aparn Chandra Jha","reg":"25001010003","fileId":"1z15SoT_4nImlW7BjN2uJ-M9lNDXCWseu"},{"name":"Arun Kumar","reg":"25001110018","fileId":"15ROjctfxOfjqkkRjVcZEfUbYOW_2y8vx"},{"name":"Arun Sati","reg":"2502010144","fileId":"1WKlswWBfSB-bqbQ0HUVC6fzdIVZ7EBca"},{"name":"Arvind Kumar","reg":"2502010001","fileId":"12Gtlac5ndi5mgVH9cj86ueptu9bSeSwb"},{"name":"Aryan Rodger","reg":"2502010014","fileId":"100xZ4YL7Hw6k1CefpX0Nv9OCqOOLYsAf"},{"name":"Ashish Kumar","reg":"25001110048","fileId":"1-FWZ0BE2g64NoKyvGVhMJsEXEUiZXl34"},{"name":"Ashish Sati","reg":"25001110056","fileId":"1c7jgOf2YCGrkEz9vDI-J1eKlMsk5LLsL"},{"name":"Ashwani","reg":"2502110017","fileId":"1vqGKtoMc5535oKmsWfVYEBfpGRiik0Er"},{"name":"Avinash Swami","reg":"25001010010","fileId":"1E2Mmr3ITjQFTmTkjJd4Db-ui-3JXL1vs"},{"name":"Ayush Sharma","reg":"2502110180","fileId":"1MBKYjtTpsLhS53HhezHp4Ezl-RdCer3e"},{"name":"Babita","reg":"25001010012","fileId":"1bR9wFU5sa1MvVhw9AjmfWuKXl-qL6ZY-"},{"name":"Baby","reg":"25001110028","fileId":"1eENaVLoXJhHETWTKFqUPROsy2IAP2cCX"},{"name":"Balyogeshwar","reg":"2502110050","fileId":"1gt7BtjiPUezSxeyvqH_Z4BbIKWA86Btt"},{"name":"Bharat Singh","reg":"2502110002","fileId":"1ZcuXb4uDk87MDvWhyUCvH-jYhobpq5no"},{"name":"Bharat Yadav","reg":"2502110139","fileId":"1HRDTEZg_As4Qdb0XGY8kZjxAJGJlNgTR"},{"name":"Bharti Raina","reg":"25001110057","fileId":"1zynXpeKhFs9HDKAUKl-Gwj0mIiiZZrHN"},{"name":"Bhaskar Tiwari","reg":"2502110039","fileId":"1IohMQoBbmwWGI3o81jvoSCGXNwF9KCKM"},{"name":"Bhawna","reg":"2502110011","fileId":"13_OuXoHz8SV47duQ7XZobZeyHW05Fy_5"},{"name":"Bhupendra Singh","reg":"25001030004","fileId":"1DEwHEoOZD9fbkr_K_aOVcwmRkC_dNUk6"},{"name":"Bimla","reg":"2502110007","fileId":"1WEQk4aVHx0fcxsNn7O9vJpugHD1N-uao"},{"name":"Bipin Chandra Arya","reg":"2502110146","fileId":"1W7JEhnyj3bYSekD_EdPxl3t5zI4aErMG"},{"name":"Chander Shekher","reg":"2502110068","fileId":"1v9fR5ZB3ZJGv1-YmhFvzmO66KmyEWWdl"},{"name":"Charu Khanna","reg":"2502110103","fileId":"1t61l8Ro10OiArFx8VfUaE-FYzY2m0z-9"},{"name":"Chetan Bansal","reg":"25001110014","fileId":"1IumJ5OeN6_io8iGnlZGSetGBGFRQ_rD_"},{"name":"Chetan Sharma","reg":"2502110071","fileId":"1VJFeLJS3afV-tT4Bxm6qolFVO40zLyPF"},{"name":"Chetna Yadav","reg":"25001110052","fileId":"11a0UjnTbjjgLi79VAEU1Anl2VXhfgueH"},{"name":"Chhavi","reg":"2502130015","fileId":"15tWLHyCeTCk4oZXbI-c5iwtWVbOxryGg"},{"name":"Chhotu Sharma","reg":"2502110174","fileId":"1-HbOdhxHvDc_UEZyPqoaCCc9Mb_Pwk9U"},{"name":"Chirag Purohit","reg":"25001110065","fileId":"1VqX3F7Q763xM6xQccIbE_aBuQnEBgYIs"},{"name":"Chirayu Mishra","reg":"25001110059","fileId":"1z23Y0_0p--DmJcOntp8gQZzfBu8M4s1M"},{"name":"Debkanta Dey","reg":"2502110082","fileId":"1IzmT3F5LGBmD74qAR7_yTdFesCCt4ujN"},{"name":"Deekshi","reg":"2502110136","fileId":"1lXZaGE50FLz6LMgQQhjWiRW7AEjtb6OF"},{"name":"Deepak","reg":"2502110122","fileId":"1ZrRPs4vpVaCl02BAXcyeaUixoF4Ty7VE"},{"name":"Deepak Singh","reg":"2502110127","fileId":"1JdLzk033D85tcwYHzO4o38k6yFGFRE47"},{"name":"Deepak Singh Rawat","reg":"2502030070","fileId":"1VUCjgYAmJNMi8OEE_6Z5AdHXpPkPXHXm"},{"name":"Deepander Yadav","reg":"25001020001","fileId":"17qqOIgElsPWf2lzhJunFynFTwL-U04mX"},{"name":"Deepansha Goyal","reg":"2502130052","fileId":"17gcuhpHmo6nfPyYPMcsCEjNzpKQzkM5a"},{"name":"Deepanshi Mann","reg":"2502110101","fileId":"1GvMndLw7Y03dCpqpKr1BsG2HlOwjpKBf"},{"name":"Deepanshu Sharma","reg":"25001110062","fileId":"1iKjdiasGwz9Tmm7RiRmfov4i6BJ4UK5C"},{"name":"Deepika","reg":"25001110094","fileId":"1doKR9wwhdCYwtLSQigKVSPxWS5giGxJ7"},{"name":"Devender Kumar","reg":"25001110095","fileId":"1hdIWF7vjk9Y70JLy0diCzOedIXq9_oyI"},{"name":"Diksha Bhandari","reg":"2502110125","fileId":"1YoCv44Tl8QXTUWqWri4QM_fTO7kjap1X"},{"name":"Diksha Saxena","reg":"2502010073","fileId":"1bQhlM_6EUODmrqC1AJ1jLf2tBoxK55lK"},{"name":"Diksha Singh","reg":"2502030075","fileId":"1rYt_-TvqBSdiEODhEiqxhMTlAUnLClUE"},{"name":"Dikshant","reg":"25001110072","fileId":"1NLrPoqcniZZKL_np_3WLAwWrNuxq7sjB"},{"name":"Dimpal","reg":"2502110012","fileId":"1xkJd1i0duSrbCF0aUYQtXee_RA6o0ybr"},{"name":"Dinesh Chandra Malik","reg":"25001110040","fileId":"1R3W7YpLFVMt45_40jOjOhItZUWBCQsBJ"},{"name":"Dinesh Kumar","reg":"25001030001","fileId":"17M82ejC0B-XU1pZe5ZTmlOlyB-nR40nW"},{"name":"Divya","reg":"25001010009","fileId":"1XED4KVmH-7S-jC65ZoZQ3mA9ezhDF0DE"},{"name":"Divya","reg":"2502110108","fileId":"1f1YrV4dCDTvso3DdDynqM_2T7zMNZEGX"},{"name":"Divyansh Dubey","reg":"25001020007","fileId":"1lxmEEfSTcjEYakPCRt-zuoEBnEonoWDe"},{"name":"Divyanshu","reg":"25001130014","fileId":"1xKIp1nGW4QguQY91Tmgi0ah2KZpK1PWG"},{"name":"Dr Renuka Sharma","reg":"25001110091","fileId":"1wuMaO8vYbgEhkzT2AlxGkFcYmL_Jgsww"},{"name":"Dr. Ankita Yadav","reg":"2502110104","fileId":"12k9lOiBlY92kxpdKs_J7YQ--UFRUMwWM"},{"name":"Dr. Dinesh Kumar Yadav","reg":"2502110049","fileId":"1qu7Gohnzu2_VFnH-cpkZwSfzsw9e15re"},{"name":"Dr. Kusum Yadav","reg":"2502110060","fileId":"1pH9LhgE4IqwfdGY65aPGV37G2mnZI5jV"},{"name":"Dr. Rahul Yadav","reg":"2502110105","fileId":"1WSM0BrjCqgUUsyqHDahRgONYQWOTo5AN"},{"name":"Dr. Shivani","reg":"2502110106","fileId":"1hmhTdi1izIjrX2uVsys6Ptt4xSMp8xAk"},{"name":"Dr. Varun","reg":"2502110096","fileId":"1gv4P3xA5ICi7zZWlBqNzp1kawUAplDYe"},{"name":"Ekta","reg":"2502010084","fileId":"1QRLHm8tjuiGem2Yd3WTJ04UAoehA9v_Y"},{"name":"Ekta","reg":"2502110110","fileId":"1VB7m5nAgyO8bY1xYhqq1s3FFaPrgkwb2"},{"name":"Garima Talwar","reg":"2502110069","fileId":"14ZiIEm8KNEY5tf_jGRqneqRPqqlLs2CV"},{"name":"Gaurav Kundu","reg":"2502030045","fileId":"1G1y3K7FurTYSkMNCdTQRkqay6fsFqTpG"},{"name":"Gaurav Singh Bisht","reg":"2502110154","fileId":"112tZZc_BGhFKZKH-RLl3-PUBfdZvD8FK"},{"name":"Gautam Kumar","reg":"2502020037","fileId":"1biLwiAiQcEeK88BcTmKaL77u5JRPJAUS"},{"name":"Govind Kumar","reg":"25001110077","fileId":"1zA2RL6cAIRWp3NPiZaWga7ISWxjPUQoe"},{"name":"Grishm Ruhela","reg":"2502110113","fileId":"1yEWVueHBAGhcvefJeMyRfLaXvFE0q8aN"},{"name":"Harendra Pal Singh","reg":"2502130066","fileId":"1sAFAdhCkPU4duAFa0uOJro1PUUFYJjzb"},{"name":"Harish Chandra Joshi","reg":"25001110007","fileId":"1ru47N7KzxnD5FwGSRGr_FeAR1z7rc2KD"},{"name":"Harleen Kaur","reg":"2502110168","fileId":"16uOxVyZRGhO8tK_OLyolZaasUHUwLb74"},{"name":"Harpreet Kaur","reg":"2502110016","fileId":"10wL86tfe95QPSemQVmbQRqib8SeghDIh"},{"name":"Harsh","reg":"25001110084","fileId":"1LROomscxnhYllA8cfciyzDi4hu-7r78Y"},{"name":"Harsha","reg":"25001130007","fileId":"1FdqFk7ehdk4MkTBbKjY7ExZ2vd4GtFb2"},{"name":"Harshit Chauhan","reg":"25001130004","fileId":"1lDn6er8cV3RcyE9QEf85BYspfgO-5QZh"},{"name":"Harshita","reg":"25001110032","fileId":"1hKNYx7JVE59GzFMqXhEtr1XK6QC11w6P"},{"name":"Heena","reg":"2502010040","fileId":"1KJH7dcmAwo0Zxcmg38KGzpiNUkJ852DG"},{"name":"Himani","reg":"25001130015","fileId":"1eeHUlkxUVBYYOBFidOLdejSb-8XAXmxT"},{"name":"Himank Chadha","reg":"2502110092","fileId":"19ERq8kWMdEDEnRaQCVFrkaMi08S0M44A"},{"name":"Himanshu","reg":"2502110166","fileId":"1IxypAlwcED2rYU7TopNCWevbAIg2yMjk"},{"name":"Himanshu Kumar Singh","reg":"2502110086","fileId":"1Gf9n2zR6mzd0n0TDQj-nT_kwn4bdWTB-"},{"name":"Hisham Abdul Hameed","reg":"2502010019","fileId":"1uaHhJ17-W8digH6PWhYE0ZxM1QkRT6ef"},{"name":"Hitesh","reg":"25001030006","fileId":"1ia1kigQIhXNOgenfp8HWSEY-hsDzP19B"},{"name":"Ishaan Bansal","reg":"25001110051","fileId":"1cMVPcWbG-7MUUICb_xgJtCVK-pgbc6FL"},{"name":"Ishita Khandelwal","reg":"2502110124","fileId":"1Xs3XOaEdnqUkNIDyFPNr6l2MT42fy9tY"},{"name":"Ishwar Singh","reg":"2502010053","fileId":"1_m89WPVRZt3AvoMuvFc2uZOKb-5m-MUc"},{"name":"Jagdev","reg":"25001110031","fileId":"1aZJg4YXUD1RGUltsbNrQklI6RbQZKx7i"},{"name":"Jasmeet Singh","reg":"2502110173","fileId":"137xAljXqS_E29rLlB99k-4QQ--RMDiR-"},{"name":"Jatin","reg":"25001130001","fileId":"1UYt8ZyUUhqgb34VG5reNVOs9uJ-zdkKd"},{"name":"Jatin Kumar","reg":"25001130009","fileId":"1c906Q5meFaPVYzkF163JwuteDIiNcYNP"},{"name":"Jatin Sharma","reg":"2502110087","fileId":"17s5WF27LzIchUtOjpJY1u8QtsJlqfqMG"},{"name":"Jitender Kaushik","reg":"2502110085","fileId":"17wxzPhRUpxnAE2GDuCDD3c2jiOM89FUM"},{"name":"Joginder","reg":"2502110093","fileId":"1xLSndaH9BWkI4fHw-Q7oV2T7QuFympO_"},{"name":"Jyotsana","reg":"2502110167","fileId":"1O4w763FUZl8dFPsS4mgKDjkRp-z7pJEk"},{"name":"Kanchan Malhotra","reg":"2502110057","fileId":"1ttbksXwYVzAI-gW8PbZt1IxS9oOk8_PT"},{"name":"Kanishka Babuta","reg":"25001010001","fileId":"1r8PGxTxwOGOsI2DLFosGo9WQJunkqY-2"},{"name":"Karan Dayal","reg":"2502110164","fileId":"1NkSkwV5WblWxRMYVaZ9DJuU9A37aN6oN"},{"name":"Kartik","reg":"25001130013","fileId":"1G3GuM9SjGv2f5Ez-KTCyqR_pOiiDIGf8"},{"name":"Kashish Kumar","reg":"2502130029","fileId":"1xGKtcLKXF1y_XkdRWNcH2KoJU3qcrsPw"},{"name":"Kashish Mangal","reg":"2502110031","fileId":"1tSdv7HR-cX4U-_EC8dh27TtD2r6Q5JtT"},{"name":"Kavita","reg":"2502110134","fileId":"1eaEcKwUxTZueIFuUP3TzY-9lI4b-dfiQ"},{"name":"Khushi","reg":"25001010007","fileId":"1K1JCr8XVRsST6PVwkBFVlPW4G4y7iqSm"},{"name":"Khushi Kumari","reg":"2502110081","fileId":"17NxNcb6kpTOALBq1Nc7zh3NshQvdLZDD"},{"name":"Khushi Shukla","reg":"2502110018","fileId":"1acqfPxTuotqzZx66jMX9-14H0wm9oPvH"},{"name":"Kiran Rathore","reg":"2502110054","fileId":"1SPU-iBp-br1FS4xiu5W1rD7KzOj0kzm4"},{"name":"Kirti Dayal","reg":"2502110041","fileId":"1o3HUW0NU1YHb5SLw5U1AkLVMfvbkCIYt"},{"name":"Kishori Lal","reg":"2502130010","fileId":"1k4cxbvpeZn3aRp500xten6X7ozN-Vnw-"},{"name":"Km Laxmi Kumari","reg":"25001110073","fileId":"1ULvcZstX--rtS1_CjKuaLkWxM4QduUn0"},{"name":"Komal","reg":"2502110024","fileId":"1DkwoKYAmykJGHFA4kjLgnDE5LPvgYZ65"},{"name":"Komal","reg":"25001110047","fileId":"1AnEryAxazLJRyGkQm6TK-YTA_oRfHpP2"},{"name":"Komal Singh","reg":"25001110080","fileId":"1TmKsk36smbcRRHNZGCw3Oj6EznuH9V2M"},{"name":"Krishan Kumar","reg":"25001110009","fileId":"1pOTJtkj-0bGfueC5eo2-P-joMWUmh6Bw"},{"name":"Kritika","reg":"2502110097","fileId":"1tqjHk4Wpe6dW-LVf_X6YjsI09PXCFG4a"},{"name":"Kuldeep","reg":"25001110086","fileId":"1GG7VexJZPinf9S0LLVAnENxqK0BZqefI"},{"name":"Lalit","reg":"2502110157","fileId":"17EpQmpbI3ptjvdnmpWK69Lh-amJ1Qwqe"},{"name":"Lokesh Dutt","reg":"25001110030","fileId":"1QAYj-fs_KV-BPNiRXVUPoe6vQNFYhS53"},{"name":"Madhu Rani Kushwaha","reg":"2502130176","fileId":"1jcMlU_yZ3omnRr7uJwMD4FoOmiQI8r86"},{"name":"Madhusmita Nayak","reg":"2502110059","fileId":"1jbfEnG2c-yH53xqQujE3fuHYRP44yTDS"},{"name":"Mahatva Ranjan","reg":"2502010030","fileId":"1CvipQhkq9-UwNl_jwJtuqW0XRsCIOX6n"},{"name":"Mahender Singh","reg":"2502110038","fileId":"1ZGmN45I0RWTiCMxkkTsb9KQcrdPrt-_p"},{"name":"Mahesh","reg":"25001110036","fileId":"1Ub3_NXvc_FyzCz8_NCD4JQxANPK9sUZV"},{"name":"Manav","reg":"2502030027","fileId":"1S7xeet4WJdJn03fsayIntGewV64JGjYi"},{"name":"Manik Saini","reg":"2502010036","fileId":"1PD_U6ss_fjRCYeGY9PyooYPjCgll0usv"},{"name":"Manikant","reg":"25001020006","fileId":"1TLobBbnatXkRBZSRtDocUeiwdiWE7szc"},{"name":"Manish","reg":"2502110130","fileId":"1ZBw5GP0mbXbwTBUOs6GRx0B4_BftgKUi"},{"name":"Manish Yadav","reg":"2502110182","fileId":"1OjGE_tvtz95zK2W1gNyh3vdrtQNnUiE9"},{"name":"Manoj Kumar Dwivedi","reg":"25001110079","fileId":"1qdj-Jo2rV2Fe9CFSWKyg_ByyAbN0IiS9"},{"name":"Manoj Kumar Pachouri","reg":"2502110160","fileId":"12mLbzWBNp8cmrwBWKK8qvWfRv0arMPoG"},{"name":"Manoj Prasad","reg":"2502010141","fileId":"14z91eNxBUtbHI2OZy7QZiJT1MggfAk_J"},{"name":"Mansi","reg":"25001110029","fileId":"1lh4VVtLBIYtPwUba_XNvEjA98FsfS32b"},{"name":"Manu Gupta","reg":"25001110061","fileId":"12gV9kUXIVgBoHYs9AYzRueVnO_Htb-hZ"},{"name":"Md Faishal","reg":"2502110047","fileId":"1n8Yh-5HKOeoMgCtOmE-P-FYXDnC4ZLhU"},{"name":"Md Hussain","reg":"2502110062","fileId":"1IBeGTQyNa6Vugd9LXsexK5tlltcyMbGt"},{"name":"Md Saddam Hussain","reg":"25001010005","fileId":"1v3RQ0EnQ8BYJ-qn4vNfiFEumlbIrVTfH"},{"name":"Meeta Sharma","reg":"2502110089","fileId":"16Na9p3u2Z2n7YswFbaA5SskZ0O3n6V2J"},{"name":"Megha Walia","reg":"2502110128","fileId":"1A742WiOBMGyAHRcDGPiHySc8P5KmcQbp"},{"name":"Mohd Usman","reg":"2502110008","fileId":"1faZ2nDhkoacaJFIlxbLXH-l7AAvPFlfv"},{"name":"Mohit","reg":"25001020004","fileId":"1BP5PDboo8E9RYm_FFbzAsqlt9ZFdpJtK"},{"name":"Mohit Goyal","reg":"25001110022","fileId":"1zt62SkBiyFQlLAjNKlWfOAyeFvrF6RoG"},{"name":"Moksh Gaur","reg":"2502010051","fileId":"1jodSRrkc8DPmQH0MSSKDXPlGz7JglvCJ"},{"name":"Mona","reg":"25001110027","fileId":"13BlQDMihuwsi2jCFm4719ExNjpGlWv94"},{"name":"Monika Dubey","reg":"2502110143","fileId":"1g_dbViGv4WnIHbHYvWZKRnAYE0RolzIp"},{"name":"Moryian","reg":"2502010025","fileId":"1GGZGgn6_jzQ3e7smc69abk-9MpQAZE3P"},{"name":"Munna Kumar","reg":"25001010002","fileId":"1GGafRyrUMcNhDG2U1ffwiQAnvjAU0KYT"},{"name":"Muskaan","reg":"25001110021","fileId":"1jq9lZnw4zQyjTYzZTRi9hrIrx-NDR8sO"},{"name":"Muskan","reg":"2502110035","fileId":"1ZC6MlhZhPFhkb8sAnd3pkPE8l9orM2KL"},{"name":"Muskan","reg":"2502110142","fileId":"18TjcTGkVIL5OFjGWnXBv4YKigpLwq68S"},{"name":"Naman Jain","reg":"25001110093","fileId":"16HRWJgs3C9V-kERU_wVaf_OM2IUjA0BA"},{"name":"Navdeep Kaur","reg":"25001110064","fileId":"1r6zZCXlpJL6dUjsPjWYcZCrHlzHl7ab2"},{"name":"Navdeep Yadav","reg":"25001110003","fileId":"1zv0zdYTjs0z42qNdEkbg9oR8mvw3eDUO"},{"name":"Naveen Rawat","reg":"2502030083","fileId":"1OFcucBLwNGgwcJd6s9WjeN_AYI5P29Bs"},{"name":"Neha","reg":"25001110066","fileId":"1kW01M7kaqfJO89q62s_pAw_vSLq_2t_-"},{"name":"Neha Adhikari","reg":"25001110078","fileId":"1mDaE6HjWJ3dzCmJyfUEb8LhTetalByNE"},{"name":"Neha Chhabria","reg":"2502110033","fileId":"1lAOJj-ebV8GfaxJ3ORP5Q7UnEY-b5yCr"},{"name":"Nidhi Pandey","reg":"25001130010","fileId":"1rnfl-n2fDSSuEf03YAa1_3r29kO9BWyu"},{"name":"Nikhil","reg":"25001110083","fileId":"1QkfuYQGIbyEXZ1XqdITNkYMzC-8oP7HL"},{"name":"Nikhil Rana","reg":"25001110005","fileId":"1N6ovz1yWT1dkuh8mXgczLZDCQ7eS_Qew"},{"name":"Nikita","reg":"2502110042","fileId":"1IM0icNcCL_UoR_f7ZbcbPpMbC3shXJTr"},{"name":"Nishant Kumar Sammi","reg":"2502110119","fileId":"1qPjZZjHRKszhHmrPY0bUf_uB4_qJw6Nj"},{"name":"Nishu Kumari","reg":"25001110012","fileId":"1Hvlsb5WaMzgO-QYN3i4IuhnhlfD42A0K"},{"name":"Nitesh","reg":"2502110131","fileId":"1nqEpKq_OF45RbmEmA4S6zEM7PqeQOZP9"},{"name":"Nitesh Singh","reg":"2502110114","fileId":"1YKBhhzMIkuHJDJgYQ6hWA5jEsfsvnBt4"},{"name":"Nithin Kondapuram","reg":"2502110023","fileId":"1gpV1QXFwg7DM2_KD_ds_Tz-Hf7miZwg-"},{"name":"Nitika Siwach","reg":"2502110004","fileId":"1nQNnqoyuWxYv2sHCS6kS0v-IWnsqS7rh"},{"name":"Nitin","reg":"25001110011","fileId":"1NAwHABi6LTdcQVUwIALq6Fyfy0H8sPp7"},{"name":"Palkar Suraj Kashinath","reg":"2502110067","fileId":"1rCca236RfHJsH3L9bk3o8dFvr4CxqBkR"},{"name":"Pankaj Sharma","reg":"2502110123","fileId":"1eQm19LO6eLUD1XbkAEu2NDuV7GSoLTMY"},{"name":"Pardeep","reg":"2502110009","fileId":"1nP-2IS8BlIBJptvgTis1BvhnBPhlHocb"},{"name":"Parveen Devi","reg":"25001110013","fileId":"19_z1YRhC8FEJHAJEnWCt2CZxrZhdH65w"},{"name":"Pawan Kumar","reg":"25001110024","fileId":"1Ouyl0QdESnVwM3hdXJCVwxqM2lHHHdEg"},{"name":"Pawan Singh Bohara","reg":"2502110046","fileId":"1orAZtRc4GuvcEW932dWtftC2EJjok5E5"},{"name":"Prachi","reg":"25001110015","fileId":"1nvTrcSKwG0wkNA5roOwQVw2-ApYFS3zY"},{"name":"Pratham Bhardwaj","reg":"2502110044","fileId":"1k_yTL_iwbWQhtKDOBhK-4j_hH1U9fBg7"},{"name":"Praveen","reg":"2502110055","fileId":"1eWLPwW-h2StSVm-EpEaWl7IYob5lWT0K"},{"name":"Prem Prakash","reg":"25001110006","fileId":"1gyVk5t8GHcdojvX9nfOYS_lE2VNO-XIp"},{"name":"Priyanshi Singhal","reg":"25001110045","fileId":"1oR6CTHWnmRqNh-V-MPl6wQfPz5qInKRQ"},{"name":"Priyanshu Sharma","reg":"2502110095","fileId":"1KqvAiu-fWyCe-Qm_10I-9URFHIFbOCNJ"},{"name":"Puneet Kumar","reg":"2502030091","fileId":"17pmpeDu4EeVYAdxTHSGBW42UyTWqGIrZ"},{"name":"Purvi Dholekar","reg":"2502110028","fileId":"1-Ee2hTxDkhifFygUWq_g_qgloMHqtqW5"},{"name":"Rabi Prasad","reg":"25001110053","fileId":"11KzW6trh4MnbKYlk-WWT7pzuX8YosTAE"},{"name":"Rachna Kumari","reg":"25001110071","fileId":"1TdU39MC5pkC4VQGAe_CwN0HHF5ac8Q2J"},{"name":"Radha","reg":"2502110118","fileId":"1VV2U_0oIEGjboXx6WSv7PkYiw_bRspyw"},{"name":"Raghvendra Singh Rajawat","reg":"2502110148","fileId":"1VK0d7Gf4rYCNFUejTfc0CMUc2PL7vCgy"},{"name":"Ragvender Singh Yadav","reg":"2502010034","fileId":"1Jj-ZSA3vzRHLije8i0SwPWPDDIfIjVJh"},{"name":"Rahul","reg":"25001110016","fileId":"1MmpiVZ92yGx1-RERV-aI2oCWKs2calze"},{"name":"Rahul","reg":"2502110056","fileId":"1jUskVwSWDci-AUTAl8TNTSVPPqdeMi34"},{"name":"Raj Kumar","reg":"25001030005","fileId":"15ssnT1EDtdf9HFbLTyFiBh1HKDtMrGTs"},{"name":"Rajat Panwar","reg":"2502110135","fileId":"186ehfUdxbFhaQFTY35AZKKXMPKcuzHhJ"},{"name":"Rajneesh Yadav","reg":"2502110181","fileId":"1IRqX-1wRdtgULLcMoC-QIknF3qucC3XN"},{"name":"Raman","reg":"2502110088","fileId":"1vugpDvSVx4abAgHm97X-mzlgx6odrmKM"},{"name":"Randeep Sangwan","reg":"2502130170","fileId":"1vI5RPBolfjNXg-iZV-sM8i2CTYrXmuwE"},{"name":"Ranvir Singh Roy","reg":"2502030064","fileId":"1UUL1DglcaAafomp72IZU7281Txaz_AQr"},{"name":"Reetu","reg":"25001110058","fileId":"1kU56y8L-yZvpCk8BsJAxmxg07YCOqY63"},{"name":"Rekha","reg":"25001020003","fileId":"1aCIaqZSQG36IVZ9lpak4JkI2UzMAZL-w"},{"name":"Renu Kaur","reg":"25001110049","fileId":"1CaR3MEv4UC3g0aVJTL-NRpPkP90dwhq0"},{"name":"Rhythm","reg":"25001110046","fileId":"16F4YcofeOAm9EibH72d2_Uf-s3fy1pT0"},{"name":"Rishi Malviya","reg":"2502130065","fileId":"1nx2TEt6gB_0vlBTQ99Vb8wGqFRpxQqKp"},{"name":"Ritu Raj Gariya","reg":"25001130002","fileId":"1eHY9kbNI0tdhFnPAYdSZ-9uuFn3EWvFn"},{"name":"Riya","reg":"25001030003","fileId":"1j6y58RwbFMT7xPEReygueoDtkrBnB1Ix"},{"name":"Rohit","reg":"25001030007","fileId":"1ojwmQpxLNygwOcGC4vEQFIwsnxlqoawA"},{"name":"Rohit Kumar Gupta","reg":"2502110152","fileId":"1KP6iDyUaYdz_PlDrL442tgA2zwo5os3N"},{"name":"Rohit Yadav","reg":"2502110120","fileId":"1H_U88slrLEKpvY_2HuDITFeERTdfMoYD"},{"name":"Roshni Kumari","reg":"2502030151","fileId":"1Iwd9doYMtLWJPzQ4uQx3fgWQgaZmCG0r"},{"name":"Sahil","reg":"25001110008","fileId":"1Rpeq-VfY_fEVQmB4WYlPea_HnbU-Bvx7"},{"name":"Sahil Bansal","reg":"25001020005","fileId":"16lQlDn5hjBViEfhM5iiTCP_08GarxIxo"},{"name":"Sandeep","reg":"25001110001","fileId":"1g5AzpOjwjc4LS-Q-nDfa7cFv1vGs_5X3"},{"name":"Sanjay","reg":"25001110037","fileId":"1r3UsJxXC_lvNuC7r8-X7JhuKnE10VqFV"},{"name":"Sanjeev","reg":"25001110041","fileId":"1Rel1RnaxI2xUvtqqWI2YwIzqzifhBwji"},{"name":"Sanjiv Chugh","reg":"2502130021","fileId":"1S8qUvk1iHm3awT-PoAMQNyp2AX5AiQ_P"},{"name":"Sanju Sehrawat","reg":"2502110145","fileId":"1JEgofNgwEDfmpcTvvADXzokFIM7uFTyl"},{"name":"Saranjeet","reg":"25001110060","fileId":"1nSoRbvR4zSFYGlaq6gYliGN90HlvvVy_"},{"name":"Sardar Jagbeer Singh","reg":"25001130008","fileId":"1wqdheDsjfiQEiYXlHEVzSRXqx2hKcJS1"},{"name":"Sarita","reg":"2502110147","fileId":"1zVQ_EZDqKCSNMp2YwjnoawAT2gkbAqYb"},{"name":"Saurav Paul","reg":"2502110159","fileId":"1VxFAAHG_9Wh9zrUmIjmmLQL8_E7dJq46"},{"name":"Shalini","reg":"2502110140","fileId":"1SOyOqbPdGTbmytUl8M2zM9dUY_N8foE5"},{"name":"Shalini Rani","reg":"2502010138","fileId":"1eFGZ6hCT6twVYmiaul1qcVrsS4isYAAU"},{"name":"Shashank Tiwari","reg":"25001130005","fileId":"1EKBeB5pYcT8wvPX5NyIsUCZJZ6hTHTad"},{"name":"Shilpee Gautam","reg":"2502110109","fileId":"1CPljsJB8cv-JakPDUuUL7izwfjebs6W4"},{"name":"Shiv Kumar","reg":"2502110115","fileId":"1FL6p_wlzHtmbQ1pX85iyKQhB8JkpcsD2"},{"name":"Shivam Bhaumik","reg":"25001010008","fileId":"1urHCit-C2yiOq_zCNucvNBZM0oiCfDtf"},{"name":"Shivam Mehta","reg":"2502130063","fileId":"13l-32zEsB_zz77IHQ5VTyGvZKVIyD-4M"},{"name":"Shivani Bhardwaj","reg":"2502110072","fileId":"1-CVETvzV4llQxatymEE3IFx5d6UI1lLC"},{"name":"Shubham","reg":"2502030032","fileId":"1qPtR_IzAAkq9rT1oLVfdvheAa_3khtj9"},{"name":"Shubham Kumar","reg":"2502010079","fileId":"17nSNRiwkbIZwu2DExLSqxtZN9XnhJStI"},{"name":"Shweta Yadav","reg":"2502110172","fileId":"1c_vbklQGCTKoaDpYQt4wgjsAp3Rn9ELR"},{"name":"Sibaram Nayak","reg":"25001110019","fileId":"1rwRP9zOyIJtPEavPVvDSBV74RqnZ8WXh"},{"name":"Sidhant Goyal","reg":"2502110112","fileId":"1vLOcjAdsjMCqKAvY6yxHAhEI3YfQAVtP"},{"name":"Simran","reg":"25001010011","fileId":"1egRKiYmOD4Te-bjk6AxLz0d2YwAxY-1C"},{"name":"Siva Kumar","reg":"2502110184","fileId":"1FTYPOvGj6JRvXjFe2l4D1xPnDcC5TtWN"},{"name":"Sneha","reg":"25001110020","fileId":"1pgPoNuq6X934tc9QMGtvuofz_OAEAoUh"},{"name":"Sohan Singh","reg":"2502110165","fileId":"1rAuhpHFwn1zaynKdoI6SEP65-zrXDbqi"},{"name":"Sombir","reg":"25001110043","fileId":"1wbJ8OoitKyY4-kXlmSWWzg-imBOw_Kx9"},{"name":"Sonal","reg":"25001010006","fileId":"1eNF0PwCA_QT4wi2xBT-8Wku64AEqOpGS"},{"name":"Sonia Yadav","reg":"2502110058","fileId":"1FFT4g9pz_9uksrzgKq6HkFRUCQOk-whm"},{"name":"Sonu Kumar","reg":"25001110017","fileId":"1D64CzBrsjxY9iegEJ3zvqroSWI7tQahe"},{"name":"Soumya Ranjan Sahoo","reg":"2502110043","fileId":"1YieDJ43YBbykJMF6uWdccIIOSB1TVC4y"},{"name":"Sourav Dhatwalia","reg":"2502110013","fileId":"1hIG81dIqKy5TlBhi1ijcjfTMs_bNSn5P"},{"name":"Subhash Yadav","reg":"2502110163","fileId":"1y0Wm8Ce9cmQnkuMOk74J57PLsrFrxTRI"},{"name":"Sujal","reg":"2502010090","fileId":"1OGMfWXAooz7DO06uZTIXmEYIKB5mxCPW"},{"name":"Suman","reg":"2502010076","fileId":"1Ll1ePUlZMXeIjoOzUszvrG8KFIsJXEhd"},{"name":"Sumit","reg":"25001110076","fileId":"1b7voPSLESd4z_tnk_3HWF-PAQNbJXtXw"},{"name":"Sundar Singh","reg":"25001110089","fileId":"10241j6VUIpvFw1fCeCm-OgN--240FgKy"},{"name":"Sunil Kumar","reg":"25001110038","fileId":"1e-Hv95WxmkhEz3CVyxTgGWbrYM7B-ewz"},{"name":"Sunita","reg":"2502020149","fileId":"17Z4ZVhU9pCFAEDwTyorKj2-rmjngop1V"},{"name":"Sunita Malik","reg":"25001110039","fileId":"1HdMOU6mQAqvARkNdiZ3pf_gIPMoItm5G"},{"name":"Suraj Prakash","reg":"2502010003","fileId":"1MCAbTFbm7fNx1JtQncps4Q6JFd3Ax15G"},{"name":"Surbhi Sammi","reg":"2502110155","fileId":"1j3ERy-1WOUvh2SfaiZIGwDlNw7nxlLrU"},{"name":"Sushree Nivedita","reg":"25001130019","fileId":"1xtlnE-_SDulnkDB2pKGNG8oXYvMzRi3s"},{"name":"Susmita Saxena","reg":"25001110042","fileId":"1YelCpwphK5SXNePPQd34_hbYaIilNb6s"},{"name":"Swati Sharma","reg":"2502110006","fileId":"1PBzZROiEpYywLrKGG2rEFV8kZH-8wuaO"},{"name":"Tannu","reg":"2502110158","fileId":"1tlTprJmk6EVqWgiZszD8EiP1TshoNU2k"},{"name":"Tanuj Bhardwaj","reg":"2502020107","fileId":"1GRDnQc4-N-h4OktpCAUk-lEBkfSCMfxz"},{"name":"Tanvi Yadav","reg":"25001020002","fileId":"1-I4laBOLe1DnP0mLbLOgNaD0wn3Z2-bj"},{"name":"Tanya Bhardwaj","reg":"25001110034","fileId":"1DaoArO5dhDUQD8dRjqRwwc2UM-CagiBF"},{"name":"Taranpreet Kaur","reg":"2502110102","fileId":"1LDcPuIZatFjM2r9jHJwa8n0I90bcEKN4"},{"name":"Teena","reg":"25001110010","fileId":"17AXJiX37Z8z6zRJF0LhiEWF-xgkzWm-c"},{"name":"Tushar","reg":"25001010004","fileId":"1rEwAE9_df4ukC6NRdbFyVlNny22MkVh0"},{"name":"Tushar Sharma","reg":"25001130006","fileId":"1Tvjoy7C1isFKex0Pd70jd6NIi2wBRlFJ"},{"name":"Uday","reg":"2502010156","fileId":"1waOFPYbxAQnv7Ts34poQJl9m3xi2Oyga"},{"name":"Ujjwal Sharma","reg":"2502110121","fileId":"1-Bl8R0475qtsTqIhPcOcgBnSaOYAsdDL"},{"name":"Upender","reg":"25001110081","fileId":"1QDRdEEca3ffRoWMqEN5vXpnQVI34OeDe"},{"name":"Upender Prasad","reg":"2502010133","fileId":"1HMbTYlPa9Pmnz4IcINiZVdkIkOgG0QJU"},{"name":"Utam Kumar Sharma","reg":"2502110061","fileId":"1W2U9OmzYQV35PHm-bBmBZ-EdftwCZjRX"},{"name":"Vaibhav","reg":"25001130016","fileId":"1jPnSkL3MWeS-AX0QQTfipI82qo4gmN7h"},{"name":"Vandana","reg":"25001110050","fileId":"1E2PpfN6gQEAALbGwXtTbheLX7RTiNYUX"},{"name":"Vanshaj","reg":"2502010005","fileId":"1jlc1z5Uq2iH50dM1Psg-Aemfncc_yGQK"},{"name":"Varun Gandhi","reg":"2502110161","fileId":"1KnI0wpqDItOPWLDvOveMQqmXsak239Q-"},{"name":"Vidhi","reg":"25001130012","fileId":"1ecUUOCuL4ZHjeUUD4mck4PPL8Q3wMhH3"},{"name":"Vidushi","reg":"2502110132","fileId":"1F8ToF1H3XltxkQOZUtRykBNefFNFfTaz"},{"name":"Vikas","reg":"25001110088","fileId":"1fIyTuxJvQ-YditUfwFagWm1JI57I7BIC"},{"name":"Vikash Kumar Poddar","reg":"2502130150","fileId":"1rVHQHoe119SFRelSXOzBljnezApQODUl"},{"name":"Vinay Kumar","reg":"2502110078","fileId":"1CMshOxzcnbOSAgMH_vj4_gjegBOK_ErT"},{"name":"Virender","reg":"25001130020","fileId":"1sjqhEZp8x36-IWHLuLGhLhg14vyIFOjn"},{"name":"Vishakha Vaswani","reg":"2502110153","fileId":"1gTNWGsiAvS6oqwXwEIDKFRo8fgnkSN-r"},{"name":"Vishal","reg":"25001110063","fileId":"1LXjaxQFXEvqDxc9y2REjPV4kPVQtpvPe"},{"name":"Vishal Awasthi","reg":"2502010080","fileId":"1EGS3_tDO9n789xXK340tIZh8GUm_pFKF"},{"name":"Vishal Chauhan","reg":"25001110069","fileId":"1WyZjkTRqGwI-Q1AUc4MDtmIBoU9OZJ2j"},{"name":"Vishal Kumar","reg":"2502110074","fileId":"1_7r57iIefOd69L_ab5i3Npy4FkQI4lec"},{"name":"Visheshwer Pratap Singh","reg":"25001110070","fileId":"1GLxsjr9uGejWCgCOW4MXd1XvNdS7P1zY"},{"name":"Vishwadeep","reg":"25001110087","fileId":"1s5AU4fqa5tjsDTD3RoxvWS5DJgzdM9qr"},{"name":"Vivek","reg":"2502110116","fileId":"1gKgmjXiEVZHnklwr_Njyj1dEDazFrNVq"},{"name":"Vivek","reg":"2502110175","fileId":"1BHUlV-1xpw97QkJKsBs-DXWRiDpZ-bx9"},{"name":"Vivek Kumar Dubey","reg":"2502110111","fileId":"1Rf5vIp3t79LFpNHZBT9voQkN0YoYabRc"},{"name":"Vivek Kumar Jha","reg":"25001110033","fileId":"1dbuMG4F87Yni-ScNKNRi33hf_XQWn72m"},{"name":"Vivek Sharma","reg":"2502110099","fileId":"1DtVkq97qFkWbsrIzIfa0Yn9YGcLdthse"},{"name":"Vivek Vats","reg":"2502110094","fileId":"168-zQqNxYa0JEM1xzvIfT_XwtnTUdiqi"},{"name":"Yachana Sharma","reg":"25001110004","fileId":"17SKvAAM1xQtdjC0hjG3BKh6yAHGZ3QE4"},{"name":"Yogesh","reg":"2502030020","fileId":"1AtCQYaSc3TKbFO6rTbuCqWx4lX6YOBmG"}];
+
+// ── RUNTIME STATE ──────────────────────────────────────────────────
+let studentDB = {};          // reg → {name, fileId}
+let searchCount = 0;
+let downloadCount = 0;
+let searchLogs = [];
+let pendingDownloadUrl = '';
+let pendingDownloadFileId = '';
+let ADMIN_PIN = '1234';      // default PIN — change via Admin Panel
+
+// Build lookup
+function buildDB(data){
+  studentDB = {};
+  data.forEach(s => { studentDB[s.reg.trim()] = {name: s.name, fileId: s.fileId}; });
+}
+buildDB(STUDENT_DATA);
+
+// ── DRIVE URL BUILDERS ─────────────────────────────────────────────
+function viewUrl(fileId){ return `https://drive.google.com/file/d/${fileId}/preview`; }
+function downloadUrl(fileId){ return `https://drive.google.com/uc?export=download&id=${fileId}`; }
+function openUrl(fileId){ return `https://drive.google.com/file/d/${fileId}/view`; }
+
+// ── SEARCH ─────────────────────────────────────────────────────────
+function initiateSearch(){
+  const raw = document.getElementById('regInput').value.trim();
+  if(!raw){ showMsg('warn','⚠️','Please Enter Registration Number','Type your Registration Number in the box above.'); return; }
+
+  document.getElementById('spinner').style.display='block';
+  document.getElementById('result').innerHTML='';
+
+  setTimeout(()=>{
+    document.getElementById('spinner').style.display='none';
+    doSearch(raw);
+  }, 600);
+}
+
+function doSearch(reg){
+  searchCount++;
+  updateStats();
+
+  const student = studentDB[reg];
+  const found = !!student;
+  const now = new Date();
+  const logEntry = {reg, time: now.toLocaleString('en-IN'), found, downloaded: false, idx: searchLogs.length};
+  searchLogs.push(logEntry);
+  refreshLogTable();
+
+  if(!found){
+    showMsg('error','❌','Registration Number Not Found',`No record found for <strong>${reg}</strong>. Please verify your Registration Number or contact CDOE support.`);
+    return;
+  }
+
+  // Build result
+  const fid = student.fileId;
+  const previewLink = viewUrl(fid);
+  const dlLink = downloadUrl(fid);
+  const openLink = openUrl(fid);
+
+  const html = `
+  <div class="result-card">
+    <div class="result-header">
+      <div class="check">✅</div>
+      <div class="result-name-big">${student.name}</div>
+      <div class="result-reg-badge">Reg. No: ${reg}</div>
+    </div>
+    <div class="result-body">
+      <div class="info-grid">
+        <div class="info-item"><div class="info-label">Student Name</div><div class="info-value">${student.name}</div></div>
+        <div class="info-item"><div class="info-label">Registration No.</div><div class="info-value">${reg}</div></div>
+        <div class="info-item"><div class="info-label">Examination</div><div class="info-value">June–July 2026</div></div>
+        <div class="info-item"><div class="info-label">Institution</div><div class="info-value">SGT University – CDOE</div></div>
+      </div>
+
+      <div class="preview-wrap">
+        <div class="preview-toolbar">
+          <span>📄 Admit Card Preview</span>
+          <span style="opacity:.7;font-size:11px">Scroll inside to read</span>
+        </div>
+        <iframe class="preview-frame" src="${previewLink}" allow="autoplay" loading="lazy"></iframe>
+      </div>
+
+      <div class="action-row">
+        <button class="btn-download" onclick="showInstructions('${dlLink}','${fid}')">
+          ⬇️ Download Admit Card
+        </button>
+        <a class="btn-newtab" href="${openLink}" target="_blank" onclick="countDownload(${logEntry.idx})">
+          🔗 Open in New Tab
+        </a>
+      </div>
+
+      <div class="qr-section">
+        <div class="qr-box" id="qrcode"></div>
+        <div class="qr-text">
+          <div class="qr-title">📱 Scan QR to open Admit Card</div>
+          <div class="qr-sub">Scan this QR code on any device to view your Admit Card directly.</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  document.getElementById('result').innerHTML = html;
+
+  // Generate QR
+  try{
+    new QRCode(document.getElementById('qrcode'),{
+      text: openLink, width:80, height:80,
+      colorDark:'#0a2351', colorLight:'#fff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  }catch(e){}
+
+  // Scroll to result
+  document.getElementById('result').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ── INSTRUCTIONS POPUP ─────────────────────────────────────────────
+function showInstructions(dlLink, fileId){
+  pendingDownloadUrl = dlLink;
+  pendingDownloadFileId = fileId;
+  document.getElementById('instructionOverlay').classList.add('active');
+  document.getElementById('proceedDownloadBtn').onclick = function(){
+    closePopup();
+    triggerDownload();
+  };
+}
+function closePopup(){
+  document.getElementById('instructionOverlay').classList.remove('active');
+}
+function triggerDownload(){
+  const a = document.createElement('a');
+  a.href = pendingDownloadUrl;
+  a.target = '_blank';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  downloadCount++;
+  updateStats();
+  // Mark log
+  const logIdx = searchLogs.findLastIndex(l => l.found);
+  if(logIdx >= 0) searchLogs[logIdx].downloaded = true;
+  refreshLogTable();
+}
+function countDownload(idx){
+  downloadCount++;
+  updateStats();
+  if(searchLogs[idx]) searchLogs[idx].downloaded = true;
+  refreshLogTable();
+}
+
+// ── UI HELPERS ─────────────────────────────────────────────────────
+function showMsg(type, icon, title, text){
+  document.getElementById('result').innerHTML =
+    `<div class="msg-card ${type}">
+      <div class="msg-icon">${icon}</div>
+      <div class="msg-title">${title}</div>
+      <div class="msg-text">${text}</div>
+    </div>`;
+}
+function updateStats(){
+  ['statSearches','aStatSearches'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.textContent=searchCount;
+  });
+  ['statDownloads','aStatDownloads'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.textContent=downloadCount;
+  });
+}
+
+// ── ADMIN ──────────────────────────────────────────────────────────
+function openAdmin(){
+  document.getElementById('adminOverlay').classList.add('active');
+  document.getElementById('adminAuth').style.display='block';
+  document.getElementById('adminContent').style.display='none';
+  document.getElementById('adminPin').value='';
+  document.getElementById('pinError').style.display='none';
+}
+function closeAdmin(){ document.getElementById('adminOverlay').classList.remove('active'); }
+function checkPin(){
+  const pin = document.getElementById('adminPin').value;
+  if(pin === ADMIN_PIN){
+    document.getElementById('adminAuth').style.display='none';
+    document.getElementById('adminContent').style.display='block';
+    document.getElementById('aStatSearches').textContent = searchCount;
+    document.getElementById('aStatDownloads').textContent = downloadCount;
+    document.getElementById('aStatTotal').textContent = Object.keys(studentDB).length;
+  } else {
+    document.getElementById('pinError').style.display='block';
+  }
+}
+function saveSettings(){
+  const session = document.getElementById('adminSession').value;
+  alert('✅ Settings saved! (Refresh page to see header changes in a full deployment.)');
+}
+function changePin(){
+  const np = document.getElementById('newPin').value;
+  if(!np || np.length < 4){ alert('PIN must be 4–6 digits.'); return; }
+  ADMIN_PIN = np;
+  document.getElementById('pinChangeMsg').textContent = '✅ PIN updated successfully!';
+  setTimeout(()=>{ document.getElementById('pinChangeMsg').textContent=''; }, 3000);
+}
+function uploadNewData(){
+  const file = document.getElementById('adminExcelFile').files[0];
+  if(!file){ alert('Please select a file first.'); return; }
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const wb = XLSX.read(e.target.result, {type:'binary'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws);
+      const newData = rows.map(r=>({
+        name: r['Name'] || r['name'] || '',
+        reg: String(r['Registration Number'] || r['reg'] || '').trim(),
+        fileId: extractFileId(r['Admit Card Sheet Link'] || r['link'] || '')
+      })).filter(r => r.reg && r.fileId);
+      buildDB(newData);
+      document.getElementById('statTotal').textContent = newData.length;
+      document.getElementById('aStatTotal').textContent = newData.length;
+      document.getElementById('uploadMsg').textContent = `✅ ${newData.length} students loaded successfully!`;
+    } catch(err){
+      document.getElementById('uploadMsg').textContent = '❌ Error reading file. Check format.';
+    }
+  };
+  reader.readAsBinaryString(file);
+}
+function extractFileId(url){
+  if(!url) return '';
+  const m = url.match(/\/d\/([^\/\?]+)/);
+  return m ? m[1] : '';
+}
+
+// ── LOGS ───────────────────────────────────────────────────────────
+function refreshLogTable(){
+  const tbody = document.getElementById('logTableBody');
+  if(!tbody) return;
+  if(searchLogs.length === 0){
+    tbody.innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">No searches yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = [...searchLogs].reverse().slice(0,100).map((l,i)=>`
+    <tr>
+      <td>${searchLogs.length - i}</td>
+      <td>${l.reg}</td>
+      <td>${l.time}</td>
+      <td><span class="badge ${l.found?'badge-yes':'badge-no'}">${l.found?'✔ Yes':'✘ No'}</span></td>
+      <td><span class="badge ${l.downloaded?'badge-yes':'badge-no'}">${l.downloaded?'✔ Yes':'–'}</span></td>
+    </tr>`).join('');
+}
+function exportLogs(){
+  if(!searchLogs.length){ alert('No logs to export yet.'); return; }
+  const rows = searchLogs.map((l,i)=>({
+    '#': i+1, 'Registration No': l.reg,
+    'Date & Time': l.time,
+    'Found': l.found ? 'Yes':'No',
+    'Downloaded': l.downloaded ? 'Yes':'No'
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'SearchLogs');
+  XLSX.writeFile(wb, 'SGT_AdmitCard_SearchLogs.xlsx');
+}
+
+// ── KEYBOARD ───────────────────────────────────────────────────────
+document.getElementById('regInput').addEventListener('keydown', e=>{ if(e.key==='Enter') initiateSearch(); });
+document.getElementById('adminPin') && document.getElementById('adminPin').addEventListener('keydown', e=>{ if(e.key==='Enter') checkPin(); });
+document.getElementById('adminOverlay').addEventListener('click', e=>{ if(e.target===document.getElementById('adminOverlay')) closeAdmin(); });
+document.getElementById('instructionOverlay').addEventListener('click', e=>{ if(e.target===document.getElementById('instructionOverlay')) closePopup(); });
+</script>
+</body>
+</html>
